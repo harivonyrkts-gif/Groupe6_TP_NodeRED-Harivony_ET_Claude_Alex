@@ -1,1 +1,7 @@
-# Groupe6_TP_NodeRED-Harivony_ET_Claude_Alex
+# Groupe 6 – TP Node-RED et MQTT
+
+Projet choisi : **P1 – Le chauffage d'un établissement**
+
+| Nom | Prénom | Rôle |
+| Rakotoson | Harivony |
+| COROUGE | Alex | ... |
