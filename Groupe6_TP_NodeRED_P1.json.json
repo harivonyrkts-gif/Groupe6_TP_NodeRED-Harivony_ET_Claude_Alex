@@ -1,0 +1,290 @@
+[
+    {
+        "id": "e8e2066e71693df0",
+        "type": "tab",
+        "label": "Flux 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "90c9860d7a4680e7",
+        "type": "mqtt-broker",
+        "name": "Mosquitto",
+        "broker": "localhost",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "epsi/b1sn1/g6/chauffage/status",
+        "birthQos": "1",
+        "birthRetain": "true",
+        "birthPayload": "online",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "epsi/b1sn1/g6/chauffage/status",
+        "willQos": "1",
+        "willRetain": "true",
+        "willPayload": "offline",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "cb6c7eed4c7e8b11",
+        "type": "inject",
+        "z": "e8e2066e71693df0",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 350,
+        "y": 400,
+        "wires": [
+            [
+                "e06db475cec65f38"
+            ]
+        ]
+    },
+    {
+        "id": "e06db475cec65f38",
+        "type": "function",
+        "z": "e8e2066e71693df0",
+        "name": "Sondes",
+        "func": "const G = \"epsi/b1sn1/g6/chauffage\";\nconst SALLES = [\"s101\", \"s102\", \"s103\"];\nlet sortie = [];\nfor (const s of SALLES) {\n    let t = context.get('t_' + s) ?? 19;                  \n    const vanne = global.get('vanne_' + s) || 'fermee';  \n    t += (vanne === 'ouverte') ? 0.4 : -0.3;             \n    t += (Math.random() - 0.5) * 0.2;                     \n    t = Math.round(Math.min(35, Math.max(2, t)) * 10) / 10;\n    context.set('t_' + s, t);\n    const seq = (context.get('seq_' + s) || 0) + 1;       \n    context.set('seq_' + s, seq);\n    sortie.push({\n        topic: `${G}/${s}/temp`,\n        payload: { deviceId: s, value: t, unit: \"C\", ts: new Date().toISOString(), seq }\n    });\n}\nreturn [sortie];",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 560,
+        "y": 400,
+        "wires": [
+            [
+                "4784936630bfb95c"
+            ]
+        ]
+    },
+    {
+        "id": "4784936630bfb95c",
+        "type": "mqtt out",
+        "z": "e8e2066e71693df0",
+        "name": "Températures",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "90c9860d7a4680e7",
+        "x": 860,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "107b079151536368",
+        "type": "mqtt out",
+        "z": "e8e2066e71693df0",
+        "name": "Vannes state",
+        "topic": "",
+        "qos": "1",
+        "retain": "true",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "90c9860d7a4680e7",
+        "x": 910,
+        "y": 500,
+        "wires": []
+    },
+    {
+        "id": "3bb36df6e05617a8",
+        "type": "function",
+        "z": "e8e2066e71693df0",
+        "name": "Vannes virtuelles",
+        "func": "const salle = msg.topic.split('/')[4];          \nif (context.get('last_' + salle) === msg.payload.id) return null;  \ncontext.set('last_' + salle, msg.payload.id);\nglobal.set('vanne_' + salle, msg.payload.target); \nmsg.topic = msg.topic.replace(/cmd$/, 'state');\nmsg.payload = {\n    commandId: msg.payload.id, deviceId: salle,\n    actual: msg.payload.target, ts: new Date().toISOString()\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 500,
+        "wires": [
+            [
+                "f1518846c6e903f8"
+            ]
+        ]
+    },
+    {
+        "id": "bb907b2c106cf67c",
+        "type": "mqtt in",
+        "z": "e8e2066e71693df0",
+        "name": "Vannes cmd in",
+        "topic": "epsi/b1sn1/g6/chauffage/+/vanne/cmd",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "90c9860d7a4680e7",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 180,
+        "y": 500,
+        "wires": [
+            [
+                "3bb36df6e05617a8"
+            ]
+        ]
+    },
+    {
+        "id": "f1518846c6e903f8",
+        "type": "delay",
+        "z": "e8e2066e71693df0",
+        "name": "Moteur 1 s",
+        "pauseType": "delay",
+        "timeout": "1",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 690,
+        "y": 500,
+        "wires": [
+            [
+                "107b079151536368"
+            ]
+        ]
+    },
+    {
+        "id": "1ca017bc39f36841",
+        "type": "mqtt in",
+        "z": "e8e2066e71693df0",
+        "name": "",
+        "topic": "epsi/b1sn1/g6/chauffage/+/temp",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "90c9860d7a4680e7",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 230,
+        "y": 620,
+        "wires": [
+            [
+                "11337768c837b23b",
+                "3bfe83d7098999d8"
+            ]
+        ]
+    },
+    {
+        "id": "23eab4b9f74ab82e",
+        "type": "mqtt out",
+        "z": "e8e2066e71693df0",
+        "name": "Vannes cmd",
+        "topic": "",
+        "qos": "1",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "90c9860d7a4680e7",
+        "x": 790,
+        "y": 600,
+        "wires": []
+    },
+    {
+        "id": "e89b5f510bf85a47",
+        "type": "mqtt out",
+        "z": "e8e2066e71693df0",
+        "name": "Alertes out",
+        "topic": "",
+        "qos": "1",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "90c9860d7a4680e7",
+        "x": 790,
+        "y": 680,
+        "wires": []
+    },
+    {
+        "id": "11337768c837b23b",
+        "type": "function",
+        "z": "e8e2066e71693df0",
+        "name": "Régulation",
+        "func": "const CONSIGNES = { jour: 20, nuit: 16, horsgel: 8 }; \nconst H = 0.5;                                         \nconst salle = msg.payload.deviceId, t = msg.payload.value;\nconst consigne = CONSIGNES[global.get('mode') || 'jour'];\nconst avant = context.get('etat_' + salle) || 'fermee';\nlet voulu = avant;\nif (t < consigne - H) voulu = 'ouverte';\nelse if (t > consigne + H) voulu = 'fermee';\nif (voulu === avant) return null;     \ncontext.set('etat_' + salle, voulu);\nmsg.topic = `epsi/b1sn1/g6/chauffage/${salle}/vanne/cmd`;\nmsg.payload = {\n    id: \"c-\" + Date.now() + \"-\" + salle, target: voulu,\n    consigne, ts: new Date().toISOString()\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 570,
+        "y": 600,
+        "wires": [
+            [
+                "23eab4b9f74ab82e"
+            ]
+        ]
+    },
+    {
+        "id": "3bfe83d7098999d8",
+        "type": "function",
+        "z": "e8e2066e71693df0",
+        "name": "Alertes",
+        "func": "const GEL = 5, SURCHAUFFE = 26;                       \nconst salle = msg.payload.deviceId, t = msg.payload.value;\nconst gel = t < GEL, chaud = t > SURCHAUFFE;\nconst etaitGel = context.get('gel_' + salle) || false;\nconst etaitChaud = context.get('chaud_' + salle) || false;\ncontext.set('gel_' + salle, gel);\ncontext.set('chaud_' + salle, chaud);\nconst alerte = (type, seuil) => ({\n    topic: \"epsi/b1sn1/g6/chauffage/alerts/\" + type,\n    payload: {\n        eventId: \"evt-\" + Date.now() + \"-\" + salle, room: salle,\n        value: t, seuil, ts: new Date().toISOString()\n    }\n});\nif (gel && !etaitGel) return alerte('gel', GEL);\nif (chaud && !etaitChaud) return alerte('surchauffe', SURCHAUFFE);\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 560,
+        "y": 680,
+        "wires": [
+            [
+                "e89b5f510bf85a47"
+            ]
+        ]
+    }
+]
