@@ -3,5 +3,6 @@
 Projet choisi : **P1 – Le chauffage d'un établissement**
 
 | Nom | Prénom | Rôle |
-| Rakotoson | Harivony |
+|---|---|---|
+| Rakotoson | Harivony | ... |
 | COROUGE | Alex | ... |
